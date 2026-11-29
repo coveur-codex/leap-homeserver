@@ -124,7 +124,7 @@ def test_math_lab_moved_to_learning(client, db):
     assert html.select('[data-page-panel="learning"] #math-lab input[form="math-lab-settings"]')
 
 
-@pytest.mark.parametrize("game_id", ["minesweeper", "breakout", "dice"])
+@pytest.mark.parametrize("game_id", ["minesweeper", "breakout", "dice", "water_sort"])
 def test_offline_game_requires_device_opt_in(client, db, game_id):
     d = make_device(db)
     plan = client.post("/api/v1/devices/leap-erik/sync",
