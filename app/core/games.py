@@ -15,7 +15,8 @@ GAME_REGISTRY = (
     ("breakout", "Breakout"),
     ("pfuetzenpost", "Pfützenpost"),
     ("dice", "Würfeln"),
+    ("water_sort", "Kipp & Kork"),
 )
 # These games are enabled explicitly in the device editor.
-OPT_IN_GAMES = {"fall_blocks", "rangierwerk", "minesweeper", "breakout", "pfuetzenpost", "dice"}
+OPT_IN_GAMES = {"fall_blocks", "rangierwerk", "minesweeper", "breakout", "pfuetzenpost", "dice", "water_sort"}
 DEFAULT_GAMES = [game_id for game_id, _ in GAME_REGISTRY if game_id not in OPT_IN_GAMES]

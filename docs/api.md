@@ -248,6 +248,10 @@ migrierte Geräte behalten zunächst alle acht Spiele. Die Spielprogramme bleibe
 in der Firmware. Für die vollständige Durchsetzung muss auch die Firmware
 aktualisiert werden; ältere Firmware blendet Küche und Krabbenreise immer ein.
 
+Kipp & Kork (`water_sort`) ist standardmäßig aus und wird pro Gerät
+freigegeben. Das Spiel benötigt LEAP-Firmware ab 1.15.0. Der Home Server synchronisiert die Freigabe. Rätsel und
+Spielstände liegen auf dem LEAP.
+
 Ab Firmware 1.0.1 ergänzt `/api/v1/devices/{id}/weather/radar` die Metadaten um
 `mapWidthKm: 60`. Das 112×112-PNG zeigt einen standortzentrierten quadratischen
 Mercator-Ausschnitt mit 60 km Seitenlänge am Mittelpunkt. Firmware und Server

@@ -1,3 +1,9 @@
+# 1.14.0 – Kipp & Kork für LEAP
+
+- „Kipp & Kork“ lässt sich unter „Spiele“ pro Gerät freigeben und ist
+  standardmäßig deaktiviert. Ab Firmware 1.15.0 ist das Spiel nach dem Sync
+  offline spielbar. Der Spielstand bleibt auf dem LEAP.
+
 # 1.13.0 – Würfeln für LEAP
 
 - „Würfeln“ lässt sich unter „Spiele“ pro Gerät freigeben und ist standardmäßig
