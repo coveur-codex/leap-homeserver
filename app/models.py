@@ -22,6 +22,8 @@ class ChillPhoto(Base):
 
 class Device(Base):
     __tablename__="devices"
+    roulette_balance: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")
+    roulette_payout: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     id: Mapped[int]=mapped_column(primary_key=True)
     device_id: Mapped[str]=mapped_column(String(80), unique=True, index=True)
     name: Mapped[str]=mapped_column(String(100)); child_name: Mapped[str]=mapped_column(String(100), default="")
@@ -253,3 +255,9 @@ class RangierwerkSettings(Base):
     )
     id: Mapped[int] = mapped_column(primary_key=True, default=1)
     difficulty: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class RouletteTable(Base):
+    __tablename__ = "roulette_table"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    state: Mapped[dict] = mapped_column(JSON, nullable=False)

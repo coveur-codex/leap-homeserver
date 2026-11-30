@@ -56,6 +56,11 @@ def seed():
             if not db.scalar(select(Device).where(Device.device_id==did)):
                 d=Device(device_id=did,name=name,child_name=name,avatar=avatar,age=age);initialize_pages(d);db.add(d)
         db.commit()
+def tick_roulette():
+    from app.services import roulette
+    with SessionLocal() as db:
+        roulette.tick(db)
+
 @asynccontextmanager
 async def lifespan(app):
     app.state.started_at=datetime.now(timezone.utc)
@@ -83,6 +88,7 @@ async def lifespan(app):
     game_status.register("rangierwerk", "Rangierwerk", yard_hub.status)
     game_status.register("pfuetzenpost", "Pfützenpost", pond_hub.status)
     scheduler=AsyncIOScheduler()
+    scheduler.add_job(tick_roulette, "interval", seconds=1, max_instances=1, coalesce=True, id="roulette")
     log.info("server_start version=%s",__version__); seed(); scheduler.add_job(scheduled_feeds,"interval",minutes=1,max_instances=1,coalesce=True,id="feeds");scheduler.add_job(scheduled_location_data,"interval",seconds=settings.aircraft_cache_seconds,max_instances=1,coalesce=True,id="location-data");scheduler.add_job(cleanup,"cron",hour=3,id="cleanup");scheduler.add_job(scheduled_finance,"interval",minutes=1,max_instances=1,coalesce=True,id="finance");scheduler.add_job(scheduled_podcasts,"interval",minutes=1,max_instances=1,coalesce=True,id="podcasts");scheduler.start()
     try:
         yield
@@ -130,3 +136,8 @@ app.include_router(rangierwerk_api)
 
 from app.api.pfuetzenpost import router as pond_api
 app.include_router(pond_api)
+
+from app.api.roulette import router as roulette_api
+from app.web.roulette import router as roulette_web
+app.include_router(roulette_api)
+app.include_router(roulette_web)
