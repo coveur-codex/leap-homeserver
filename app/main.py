@@ -65,8 +65,11 @@ def tick_roulette():
 async def lifespan(app):
     app.state.started_at=datetime.now(timezone.utc)
     from app.services.distribution import ensure_packages
+    from app.models import RouletteTable
     with SessionLocal() as db:
         ensure_packages(db)
+        roulette_table = db.get(RouletteTable, 1)
+        roulette_active = bool(roulette_table and roulette_table.state.get("deadline"))
     from app.api.snake import hub as snake_hub
     snake_hub.start()
     from app.api.connect_four import matchmaker as four_hub
@@ -88,7 +91,9 @@ async def lifespan(app):
     game_status.register("rangierwerk", "Rangierwerk", yard_hub.status)
     game_status.register("pfuetzenpost", "Pfützenpost", pond_hub.status)
     scheduler=AsyncIOScheduler()
-    scheduler.add_job(tick_roulette, "interval", seconds=1, max_instances=1, coalesce=True, id="roulette")
+    app.state.roulette_scheduler = scheduler
+    scheduler.add_job(tick_roulette, "interval", seconds=1, max_instances=1, coalesce=True,
+                      id="roulette", next_run_time=datetime.now(timezone.utc) if roulette_active else None)
     log.info("server_start version=%s",__version__); seed(); scheduler.add_job(scheduled_feeds,"interval",minutes=1,max_instances=1,coalesce=True,id="feeds");scheduler.add_job(scheduled_location_data,"interval",seconds=settings.aircraft_cache_seconds,max_instances=1,coalesce=True,id="location-data");scheduler.add_job(cleanup,"cron",hour=3,id="cleanup");scheduler.add_job(scheduled_finance,"interval",minutes=1,max_instances=1,coalesce=True,id="finance");scheduler.add_job(scheduled_podcasts,"interval",minutes=1,max_instances=1,coalesce=True,id="podcasts");scheduler.start()
     try:
         yield

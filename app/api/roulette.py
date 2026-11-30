@@ -1,7 +1,7 @@
 from time import time
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -22,11 +22,16 @@ class RouletteCommand(BaseModel):
 
 
 @router.post("/devices/{device_id}/roulette")
-def play(device_id: str, command: RouletteCommand, db: Session = Depends(get_db)):
+def play(device_id: str, command: RouletteCommand, request: Request, db: Session = Depends(get_db)):
     row, state = roulette.load_table(db)
     device = device_or_404(device_id, db)
     if "roulette" not in device.enabled_games or not any(
         page.page_id == "games" and page_enabled(device, page) for page in device.pages
     ):
         raise HTTPException(403, "Spiele sind für dieses Gerät deaktiviert")
-    return roulette.play(db, row, state, device, command, time())
+    response = roulette.play(db, row, state, device, command, time())
+    if response["phase"] != "lobby":
+        job = request.app.state.roulette_scheduler.get_job("roulette")
+        if job.next_run_time is None:
+            job.resume()
+    return response
