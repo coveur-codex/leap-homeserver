@@ -79,7 +79,7 @@ def advance(db, state, now):
         state.update(phase="lobby", number=-1, deadline=0)
     if state["phase"] == "lobby":
         state["players"] = {key: p for key, p in players.items() if active(p, now)}
-        if len(state["players"]) >= 2:
+        if state["players"]:
             begin_round(state, now)
 
 

@@ -1,3 +1,7 @@
+# 1.15.1 – Roulette mit einem LEAP
+
+- Der Online-Tisch startet ab einem LEAP. Weitere Geräte können sich am Tisch dazusetzen.
+
 # 1.15.0 – Roulette für LEAP
 
 - Roulette lässt sich ab Firmware 1.16.0 pro Gerät freigeben.
