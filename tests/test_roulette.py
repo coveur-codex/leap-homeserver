@@ -29,7 +29,7 @@ def test_devices_share_result_and_bank_rejects_reserved_chips(client, db, monkey
         assert response.status_code == 200
         return response.json()
 
-    assert play(first)["phase"] == "lobby"
+    assert play(first)["phase"] == "betting"
     joined = play(second)
     assert joined["phase"] == "betting"
     assert [p["color"] for p in joined["players"]] == ["#ff3300", "#0044ff"]
@@ -84,3 +84,30 @@ def test_deadline_settles_disconnected_player_from_persisted_table(client, db, m
     table = db.get(RouletteTable, 1).state
     assert (table["phase"], table["number"]) == ("result", 0)
     assert (first.roulette_balance, first.roulette_payout) == (1175, 180)
+
+
+def test_one_device_can_settle_and_start_the_next_online_round(client, db, monkeypatch):
+    now = 100_000
+    monkeypatch.setattr("app.api.roulette.time", lambda: now)
+    monkeypatch.setattr(roulette, "time", lambda: now)
+    monkeypatch.setattr(roulette, "randbelow", lambda _: 0)
+    device = Device(device_id="alone", name="Alone", enabled_games=["roulette"])
+    initialize_pages(device)
+    db.add(device)
+    db.commit()
+
+    def play(**command):
+        response = client.post("/api/v1/devices/alone/roulette", json=command)
+        assert response.status_code == 200
+        return response.json()
+
+    first = play()
+    assert first["phase"] == "betting" and len(first["players"]) == 1
+    assert play(action="bet", round=first["round"], seq=1, field=0, amount=5)["balance"] == 995
+    settled = play(action="ready", round=first["round"], seq=2)
+    assert (settled["phase"], settled["number"], settled["balance"]) == ("result", 0, 1175)
+
+    now += roulette.RESULT_SECONDS + 1
+    repeat = play()
+    assert repeat["phase"] == "betting" and repeat["round"] == first["round"] + 1
+    assert repeat["stake"] == 0 and repeat["balance"] == 1175
