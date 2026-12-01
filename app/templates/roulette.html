@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Roulette-Bank</h1>
+<table>
+  <thead><tr><th>Spieler / LEAP</th><th>Verfügbar</th><th>Einsatz</th><th>Letzte Auszahlung</th><th>Chips verwalten</th></tr></thead>
+  <tbody>
+  {% for device, reserved in entries %}
+    <tr data-roulette-device="{{ device.id }}">
+      <th scope="row">{{ device.child_name or device.name }} <small>{{ device.device_id }}</small></th>
+      <td data-balance>{{ device.roulette_balance - reserved }}</td>
+      <td data-reserved>{{ reserved }}</td><td data-payout>{{ device.roulette_payout }}</td>
+      <td>
+        <span data-reserved-note {% if not reserved %}hidden{% endif %}>Nach der Runde verfügbar</span>
+        <form method="post" action="/roulette/{{ device.id }}" {% if reserved %}hidden{% endif %}>
+            <input type="number" name="amount" min="0" max="{{ maximum }}" required aria-label="Chipwert für {{ device.name }}">
+            <button name="mode" value="add">Gutschreiben</button>
+            <button name="mode" value="set">Guthaben setzen</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">Keine aktiven LEAPs vorhanden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<script src="/static/roulette-bank.js" defer></script>
+{% endblock %}

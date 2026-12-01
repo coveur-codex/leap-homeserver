@@ -1,3 +1,10 @@
+# 1.15.0 – Roulette für LEAP
+
+- Roulette lässt sich ab Firmware 1.16.0 pro Gerät freigeben.
+- Der Home Server leitet einen Tisch für zwei bis vier LEAPs und speichert ihr Chipguthaben.
+- Die Roulette-Bank zeigt Guthaben, offene Einsätze und letzte Auszahlungen. Chipguthaben lassen sich pro Gerät gutschreiben oder setzen.
+- Datenbankmigration 0028 ergänzt die Bank und den Tischzustand.
+
 # 1.14.0 – Kipp & Kork für LEAP
 
 - „Kipp & Kork“ lässt sich unter „Spiele“ pro Gerät freigeben und ist
