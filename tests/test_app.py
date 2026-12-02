@@ -28,6 +28,53 @@ def test_config_version(client,db):
  assert d.config_version==before+1
  assert (d.age,d.avatar,d.avatar_name)==(64,"frog","Freddy")
 
+
+def test_parental_controls_schedule_and_manual_lock(client, db):
+ device = make_device(db)
+ other = Device(device_id="leap-anna", name="Anna")
+ db.add(other)
+ db.commit()
+ edit_url = f"/devices/{device.id}"
+ policy_url = "/api/v1/devices/leap-erik/parental-controls"
+ response = client.get(policy_url)
+ assert response.headers["cache-control"] == "no-store"
+ default = response.json()
+ assert abs(default.pop("serverTime") - int(datetime.now(timezone.utc).timestamp())) <= 1
+ assert default == {"scheduleEnabled": False, "start": "20:00", "end": "07:00", "manualLock": False}
+
+ base_form = {"name": device.name, "age": device.age, "avatar": device.avatar, "enabled": "on"}
+ schedule = {**base_form, "parental_schedule_settings": "true", "parental_schedule_enabled": "on",
+             "parental_lock_start": "21:30", "parental_lock_end": "06:45"}
+ assert client.post(edit_url, data=schedule, follow_redirects=False).status_code == 303
+ page = BeautifulSoup(client.get(edit_url).text, "html.parser")
+ assert page.select_one('[name="parental_schedule_enabled"]').has_attr("checked")
+ assert page.select_one('[name="parental_lock_start"]')["value"] == "21:30"
+ assert page.select_one('[name="parental_lock_end"]')["value"] == "06:45"
+ assert page.select_one('[name="manual_lock"]')["form"] == "device-lock-form"
+ for invalid in ("24:01", "06:45"):
+  assert client.post(edit_url, data={**schedule, "parental_lock_start": invalid}).status_code == 422
+
+ lock_url = f"{edit_url}/manual-lock"
+ headers = {"Accept": "application/json"}
+ assert client.post(lock_url, data={"manual_lock": "on"}, headers=headers).json() == {"manualLock": True}
+ assert client.post(edit_url, data=base_form, follow_redirects=False).status_code == 303
+ policy = client.get(policy_url).json()
+ assert policy["manualLock"] and policy["scheduleEnabled"]
+ assert (policy["start"], policy["end"]) == ("21:30", "06:45")
+ assert not client.get("/api/v1/devices/leap-anna/parental-controls").json()["manualLock"]
+ assert client.post(f"{edit_url}/duplicate", follow_redirects=False).status_code == 303
+ copy = client.get("/api/v1/devices/leap-erik-copy/parental-controls").json()
+ assert copy["scheduleEnabled"] and not copy["manualLock"]
+ assert (copy["start"], copy["end"]) == ("21:30", "06:45")
+
+ assert client.post(lock_url, headers=headers).json() == {"manualLock": False}
+ policy = client.get(policy_url).json()
+ assert not policy["manualLock"] and policy["scheduleEnabled"]
+ schedule.pop("parental_schedule_enabled")
+ assert client.post(edit_url, data=schedule, follow_redirects=False).status_code == 303
+ assert not client.get(policy_url).json()["scheduleEnabled"]
+
+
 def test_device_id_can_be_changed_but_must_stay_unique(client,db):
  d=make_device(db)
  page=client.get(f"/devices/{d.id}")

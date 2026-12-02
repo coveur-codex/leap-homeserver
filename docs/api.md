@@ -6,6 +6,14 @@ Die vollständige, ausführbare Spezifikation liegt unter `/docs` und `/openapi.
 
 Bildassets sind stabile URLs und senden `Cache-Control: public, max-age=86400, immutable`.
 
+## Elternaufsicht
+
+`GET /api/v1/devices/{device_id}/parental-controls` liefert `scheduleEnabled`, `start` und `end`
+im Format `HH:MM` (Europe/Berlin), `manualLock` und `serverTime` als Unix-Sekunden in UTC.
+Die Firmware ruft diesen Status unabhängig vom Inhalte-Sync ab. Der Homeserver liefert ihn mit
+`Cache-Control: no-store`. Die Sofortsperre bleibt bestehen, bis sie in den Geräteeinstellungen
+aufgehoben wird. Der täglich wiederkehrende Zeitplan gilt unabhängig davon weiter.
+
 ## Wissen
 
 Die Wissensseite muss in der Gerätekonfiguration aktiviert sein. Der Homeserver wählt anhand von `knowledgeSource` automatisch Klexikon oder MiniKlexikon aus; das Gerät kontaktiert die externe Quelle nie selbst. Alle Artikelantworten enthalten `title`, `articleRef`, `text`, ein optionales `image`, `links`, `source`, `originalTitle`, `originalUrl` und einen Lizenzhinweis.

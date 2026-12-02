@@ -1,3 +1,9 @@
+# 1.16.0 – Elternaufsicht
+
+- Pro Gerät einen täglichen Sperrzeitplan in Berliner Zeit einstellen.
+- Die Sofortsperre im Geräteeditor bleibt bis zur manuellen Entriegelung aktiv.
+- Migration 0029 ergänzt die Geräteeinstellungen. Die Sperre wird ab LEAP-Firmware 1.17.0 angewendet.
+
 # 1.15.1 – Roulette mit einem LEAP
 
 - Der Online-Tisch startet ab einem LEAP. Weitere Geräte können sich am Tisch dazusetzen.

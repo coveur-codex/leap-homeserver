@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import random
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
@@ -48,6 +48,21 @@ def config(device_id:str,db:Session=Depends(get_db)):
 @router.get("/devices/{device_id}/version")
 def version(device_id:str,db:Session=Depends(get_db)):
     d=device_or_404(device_id,db); return {"configVersion":d.config_version,"contentVersion":max(d.news_version,d.weather_version,d.aircraft_version,d.quiz_version,d.knowledge_version)}
+
+
+@router.get("/devices/{device_id}/parental-controls")
+def parental_controls(device_id: str, response: Response, db: Session = Depends(get_db)):
+    device = device_or_404(device_id, db)
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "scheduleEnabled": device.parental_schedule_enabled,
+        "start": device.parental_lock_start,
+        "end": device.parental_lock_end,
+        "manualLock": device.parental_manual_lock,
+        "serverTime": int(datetime.now(timezone.utc).timestamp()),
+    }
+
+
 @router.get("/devices/{device_id}/sync")
 def sync(device_id:str,db:Session=Depends(get_db)):
     d=device_or_404(device_id,db); return {"configVersion":d.config_version,"newsVersion":d.news_version,"weatherVersion":d.weather_version,"aircraftVersion":d.aircraft_version,"quizVersion":d.quiz_version,"knowledgeVersion":d.knowledge_version}
