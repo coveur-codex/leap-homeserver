@@ -4,7 +4,20 @@
 <h1>{{device.name}} bearbeiten</h1>
 <form method="post" id="device-editor-form" class="device-editor">
   <div class="device-settings">
-    <section><h2>Allgemein</h2><label>Device-ID<input name="device_id" value="{{device.device_id}}" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="80" required aria-describedby="device-id-help"></label><small id="device-id-help">Nur Kleinbuchstaben, Zahlen und einzelne Bindestriche. Die neue ID muss anschließend auch am Gerät eingetragen werden.</small><label>Name<input name="name" value="{{device.name}}"></label><label>Kind<input name="child_name" value="{{device.child_name}}"></label><label>Alter<input type="number" min="1" name="age" value="{{device.age}}"></label><label>Avatar<select name="avatar">{% for a in asset_packages if a.kind=='avatar' %}<option value="{{a.id}}" {% if a.id==device.avatar or a.id=='avatar-'+device.avatar %}selected{% endif %}>{{a.name}}</option>{% endfor %}</select></label><label>Akzentfarbe<input type="color" name="accent_color" value="{{device.accent_color}}" data-accent-color></label><small>Farbe für Überschriften und Markierungen auf diesem Gerät. Standard: Türkis.</small><label>Avatar-Name<input name="avatar_name" value="{{device.avatar_name}}"></label><label><input type="checkbox" name="enabled" {% if device.enabled %}checked{% endif %}> Aktiv</label></section>
+    <section><h2>Allgemein</h2><label>Device-ID<input name="device_id" value="{{device.device_id}}" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="80" required aria-describedby="device-id-help"></label><small id="device-id-help">Nur Kleinbuchstaben, Zahlen und einzelne Bindestriche. Die neue ID muss anschließend auch am Gerät eingetragen werden.</small><label>Name<input name="name" value="{{device.name}}"></label><label>Kind<input name="child_name" value="{{device.child_name}}"></label><label>Alter<input type="number" min="1" name="age" value="{{device.age}}"></label><label>Avatar<select name="avatar">{% for a in asset_packages if a.kind=='avatar' %}<option value="{{a.id}}" {% if a.id==device.avatar or a.id=='avatar-'+device.avatar %}selected{% endif %}>{{a.name}}</option>{% endfor %}</select></label><label>Akzentfarbe<input type="color" name="accent_color" value="{{device.accent_color}}" data-accent-color></label><small>Farbe für Überschriften und Markierungen auf diesem Gerät. Standard: Türkis.</small><label>Avatar-Name<input name="avatar_name" value="{{device.avatar_name}}"></label><label><input type="checkbox" name="enabled" {% if device.enabled %}checked{% endif %}> Aktiv</label>
+      <fieldset>
+        <legend>Elternaufsicht</legend>
+        <input type="hidden" name="parental_schedule_settings" value="true">
+        <label><input type="checkbox" name="parental_schedule_enabled" {% if device.parental_schedule_enabled %}checked{% endif %}> Tägliche Sperre aktivieren</label>
+        <label>Sperren ab <input type="time" name="parental_lock_start" value="{{device.parental_lock_start}}" required></label>
+        <label>Freigeben ab <input type="time" name="parental_lock_end" value="{{device.parental_lock_end}}" required></label>
+        <small>Berliner Ortszeit. Während der Sperre ist nur der Chill-Modus verfügbar.</small>
+        <label><input type="checkbox" form="device-lock-form" name="manual_lock" {% if device.parental_manual_lock %}checked{% endif %}> Gerät sofort sperren</label>
+        <small>Die Einstellung wird direkt gespeichert. Die Sofortsperre bleibt bis zum Abwählen aktiv.</small>
+        <noscript><button form="device-lock-form">Sofortsperre übernehmen</button></noscript>
+        <div id="device-lock-status" role="status"></div>
+      </fieldset>
+    </section>
     <section class="device-pages"><h2>Seiten</h2>
       <p id="page-order-help">Am Anfasser ziehen, um Seiten zu sortieren. Mit der Tastatur: Anfasser fokussieren und ↑ / ↓ drücken.</p>
       <p class="muted">Checkbox: Seite aktivieren · Name: Einstellungen öffnen</p>
@@ -266,6 +279,7 @@
 {% for quote in preview_finance.securities %}<form id="finance-change-{{loop.index}}" hidden method="post" action="/devices/{{device.id}}/finance/change"></form>{% endfor %}
 {# External owners preserve the existing independent room, math and network actions. #}
 <form id="room-settings" hidden method="post" action="/devices/{{device.id}}/room"></form>
+<form id="device-lock-form" hidden method="post" action="/devices/{{device.id}}/manual-lock"></form>
 <form id="math-lab-settings" hidden method="post" action="/devices/{{device.id}}/math-lab"></form>
 <form id="network-server" hidden method="post" action="/devices/{{device.id}}/network"></form>
 <form id="network-wifi" hidden method="post" action="/devices/{{device.id}}/network/wifi" autocomplete="off"></form>
@@ -274,6 +288,7 @@
 <div class="device-actions"><form method="post" action="/devices/{{device.id}}/duplicate"><button>Duplizieren</button></form><form method="post" action="/devices/{{device.id}}/delete" onsubmit="return confirm('Wirklich löschen?')"><button class="danger">Löschen</button></form></div>
 <script src="/static/device-settings.js?v=2" defer></script>
 <script src="/static/device-preview.js?v=5" defer></script>
+<script src="/static/device-parental-controls.js" defer></script>
 <script src="/static/aircraft-preview.js" defer data-aircraft-url="/api/v1/devices/{{device.id}}/aircraft"></script>
 <script src="/static/finance-preview.js?v=1" defer></script>
 {% endblock %}

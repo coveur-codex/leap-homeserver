@@ -7,7 +7,7 @@ from fastapi import APIRouter,Depends,File,Form,HTTPException,Query,Request,Uplo
 from fastapi.responses import FileResponse,HTMLResponse,RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func,select
+from sqlalchemy import func,select,update
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -30,6 +30,7 @@ from app.services import distribution as distribution_service
 from app.models import AssetPackage, QuizAttempt
 router=APIRouter(); templates=Jinja2Templates(directory="app/templates")
 templates.env.globals.update(weather_icon=weather_icon, weather_label=weather_label)
+CLOCK_TIME_PATTERN = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 def redir(p): return RedirectResponse(p,303)
 @router.get("/",response_class=HTMLResponse)
 def dashboard(request:Request,db:Session=Depends(get_db)): return templates.TemplateResponse(request,"dashboard.html",{"devices":db.scalars(select(Device)).all(),"device_count":db.scalar(select(func.count(Device.id))),"feed_count":db.scalar(select(func.count(Feed.id)).where(Feed.enabled==True)),"article_count":db.scalar(select(func.count(Article.id))),"feed_errors":db.scalar(select(func.count(Feed.id)).where(Feed.last_error.is_not(None)))})
@@ -67,7 +68,13 @@ def edit_device(id:int,request:Request,db:Session=Depends(get_db)):
     preview_page_ids=[page_id for page_id in enabled_page_ids if page_id in {"home","news","weather","quiz","aircraft","knowledge","communication","games","learning","time","finance"}]
     return templates.TemplateResponse(request,"device_edit.html",{"device":d,"learning":learning,"trainer":trainer,"learning_apps":learning_apps,"radio_stations":radio.stations(db),"podcasts":podcasts.channels(db),"registry":PAGE_REGISTRY,"game_registry":GAME_REGISTRY,"categories":db.scalars(select(Category)).all(),"feeds":db.scalars(select(Feed)).all(),"catalogs":db.scalars(select(QuizCatalog)).all(),"preview_page_ids":preview_page_ids,"preview_articles":articles_for_device(d,db,limit=min(d.news_limit,8)),"preview_weather":location_cache.weather_data if location_cache else None,"preview_aircraft":location_cache.aircraft_data if location_cache else None,"preview_knowledge":demo_article(d.knowledge_source),"preview_finance":finance_service.data_for_device(d,db),"preview_now":datetime.now(),"preview_messages":communication.active_messages(db),"room_page":next((p for p in d.pages if p.page_id=="room"),None),**distribution_service.device_context(db,d)})
 @router.post("/devices/{id}")
-def update_device(id:int,name:str=Form(),child_name:str=Form(""),age:int=Form(),avatar:str=Form(),device_id:str|None=Form(None),avatar_name:str=Form(""),enabled:bool=Form(False),communication_enabled:bool=Form(False),radio_station_ids:list[int]=Form([]),podcast_ids:list[int]|None=Form(None),podcast_settings:bool=Form(False),category_ids:list[int]=Form([]),page_ids:list[str]=Form([]),page_positions:list[int]=Form([]),page_order_ids:list[str]=Form([]),knowledge_source:str=Form("klexikon"),weather_location:str=Form(""),latitude:str=Form(""),longitude:str=Form(""),news_limit:int=Form(20),news_max_age_hours:int=Form(48),firmware_channel:str=Form("stable"),content_ids:list[str]=Form([]),chill_id:str=Form(""),quiz_catalog_ids:list[int]=Form([]),distribution_settings:bool=Form(False),math_settings:bool=Form(False),math_operation:str=Form("add"),math_limit:int=Form(20),game_settings:bool=Form(False),game_ids:list[str]=Form([]),accent_color:str|None=Form(None),location_altitude_meters:str|None=Form(None),notification_settings:bool=Form(False),sound_communication:bool=Form(False),sound_news:bool=Form(False),sound_aircraft:bool=Form(False),sound_time:bool=Form(False),quiet_hours_settings:bool=Form(False),quiet_hours_enabled:bool=Form(False),quiet_hours_start:str=Form(""),quiet_hours_end:str=Form(""),chill_keyword:str|None=Form(None),learning_settings:bool=Form(False),learning_applications:list[str]=Form([]),learning_levels:list[int]=Form([]),learning_mode:int=Form(0),learning_length:int=Form(10),learning_random:bool=Form(False),learning_seconds:int=Form(0),learning_syllables:str=Form("[]"),learning_words:str=Form("[]"),db:Session=Depends(get_db)):
+def update_device(id:int,name:str=Form(),child_name:str=Form(""),age:int=Form(),avatar:str=Form(),device_id:str|None=Form(None),avatar_name:str=Form(""),enabled:bool=Form(False),communication_enabled:bool=Form(False),radio_station_ids:list[int]=Form([]),podcast_ids:list[int]|None=Form(None),podcast_settings:bool=Form(False),category_ids:list[int]=Form([]),page_ids:list[str]=Form([]),page_positions:list[int]=Form([]),page_order_ids:list[str]=Form([]),knowledge_source:str=Form("klexikon"),weather_location:str=Form(""),latitude:str=Form(""),longitude:str=Form(""),news_limit:int=Form(20),news_max_age_hours:int=Form(48),firmware_channel:str=Form("stable"),content_ids:list[str]=Form([]),chill_id:str=Form(""),quiz_catalog_ids:list[int]=Form([]),distribution_settings:bool=Form(False),math_settings:bool=Form(False),math_operation:str=Form("add"),math_limit:int=Form(20),game_settings:bool=Form(False),game_ids:list[str]=Form([]),accent_color:str|None=Form(None),location_altitude_meters:str|None=Form(None),notification_settings:bool=Form(False),sound_communication:bool=Form(False),sound_news:bool=Form(False),sound_aircraft:bool=Form(False),sound_time:bool=Form(False),quiet_hours_settings:bool=Form(False),quiet_hours_enabled:bool=Form(False),quiet_hours_start:str=Form(""),quiet_hours_end:str=Form(""),chill_keyword:str|None=Form(None),learning_settings:bool=Form(False),learning_applications:list[str]=Form([]),learning_levels:list[int]=Form([]),learning_mode:int=Form(0),learning_length:int=Form(10),learning_random:bool=Form(False),learning_seconds:int=Form(0),learning_syllables:str=Form("[]"),learning_words:str=Form("[]"),
+    parental_schedule_settings: bool = Form(False),
+    parental_schedule_enabled: bool = Form(False),
+    parental_lock_start: str = Form(""),
+    parental_lock_end: str = Form(""),
+    db: Session = Depends(get_db),
+):
     d=db.get(Device,id)
     if not d: raise HTTPException(404)
     if page_order_ids and (len(page_order_ids) != len(d.pages) or set(page_order_ids) != {page.page_id for page in d.pages}):
@@ -82,10 +89,15 @@ def update_device(id:int,name:str=Form(),child_name:str=Form(""),age:int=Form(),
             raise HTTPException(422,"Standorthöhe muss zwischen −500 und 9000 Metern liegen")
     if quiet_hours_settings:
         for value in (quiet_hours_start, quiet_hours_end):
-            if value and not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value):
+            if value and not CLOCK_TIME_PATTERN.fullmatch(value):
                 raise HTTPException(422,"Nachtruhe: Uhrzeiten im Format HH:MM angeben")
         if quiet_hours_enabled and (not quiet_hours_start or not quiet_hours_end or quiet_hours_start == quiet_hours_end):
             raise HTTPException(422,"Nachtruhe: unterschiedliche Start- und Endzeit angeben")
+    if parental_schedule_settings:
+        if not all(CLOCK_TIME_PATTERN.fullmatch(value) for value in (parental_lock_start, parental_lock_end)):
+            raise HTTPException(422, "Sperr- und Freigabezeit müssen im Format HH:MM angegeben werden")
+        if parental_lock_start == parental_lock_end:
+            raise HTTPException(422, "Sperr- und Freigabezeit müssen sich unterscheiden")
     if math_settings:
         if math_operation not in {"add", "subtract", "multiply"} or not 3 <= math_limit <= (20 if math_operation == "multiply" else 1000):
             raise HTTPException(422,"Mathe: +/− mit Zahlenbereich 3–1000 oder Malreihen 1 bis 3–20 wählen")
@@ -153,16 +165,36 @@ def update_device(id:int,name:str=Form(),child_name:str=Form(""),age:int=Form(),
         page.position=positions.get(page.page_id,page.position)
     if new_learning is not None: learning_page.settings=new_learning
     if old_knowledge_source != knowledge_source: d.knowledge_version+=1
+    if parental_schedule_settings:
+        d.parental_schedule_enabled = parental_schedule_enabled
+        d.parental_lock_start = parental_lock_start
+        d.parental_lock_end = parental_lock_end
     d.config_version+=1; db.commit();
     from app.api.communication import relay_hub
     relay_hub.publish()
     return redir(f"/devices/{id}")
+
+
+@router.post("/devices/{id}/manual-lock")
+def set_manual_lock(id: int, request: Request, manual_lock: bool = Form(False), db: Session = Depends(get_db)):
+    result = db.execute(update(Device).where(Device.id == id).values(parental_manual_lock=manual_lock))
+    if result.rowcount == 0:
+        raise HTTPException(404)
+    db.commit()
+    if request.headers.get("accept") == "application/json":
+        return {"manualLock": manual_lock}
+    return redir(f"/devices/{id}")
+
+
 @router.post("/devices/{id}/delete")
 def delete_device(id:int,db:Session=Depends(get_db)): db.delete(db.get(Device,id)); db.commit(); return redir("/devices")
 @router.post("/devices/{id}/duplicate")
 def duplicate_device(id:int,db:Session=Depends(get_db)):
     old=db.get(Device,id); d=Device(device_id=old.device_id+"-copy",name=old.name+" (Kopie)",child_name=old.child_name,age=old.age,avatar=old.avatar,avatar_name=old.avatar_name,accent_color=old.accent_color,location_altitude_meters=old.location_altitude_meters,notification_sounds=dict(old.notification_sounds),notification_quiet_hours=dict(old.notification_quiet_hours),communication_enabled=old.communication_enabled,math_quiz=dict(old.math_quiz),math_lab=dict(old.math_lab),network_config=dict(old.network_config),weather_location=old.weather_location,latitude=old.latitude,longitude=old.longitude,temperature_unit=old.temperature_unit,knowledge_source=old.knowledge_source,firmware_channel=old.firmware_channel,enabled_games=list(old.enabled_games),content_selection=list(old.content_selection),chill_keyword=old.chill_keyword,quiz_catalogs=list(old.quiz_catalogs),radio_station_ids=list(old.radio_station_ids),podcast_ids=list(old.podcast_ids))
     d.content_selection=[key for key in d.content_selection if key != old.chill_album_id]
+    d.parental_schedule_enabled = old.parental_schedule_enabled
+    d.parental_lock_start = old.parental_lock_start
+    d.parental_lock_end = old.parental_lock_end
     initialize_pages(d)
     for page in d.pages:
         original=next((p for p in old.pages if p.page_id==page.page_id),None)
